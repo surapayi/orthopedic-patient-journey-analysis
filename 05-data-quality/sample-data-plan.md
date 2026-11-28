@@ -91,18 +91,21 @@ I left these out on purpose: prior authorization, referrals, patients with sever
 
 ## Planted errors
 
-Fill in the last column after the SQL is written. This is my answer key.
+These bad rows are on purpose. They test my data quality checks. Fill in the last column after the SQL is written. This is my answer key.
 
-| ID | Error in plain words | Rule it breaks | Quality dimension | Row (fill in later) |
-|---|---|---|---|---|
-| E1 | A charge points to a claim that does not exist | Every foreign key has a parent | Consistency | charge: |
-| E2 | A claim's `total_amount` does not equal the sum of its charges | Claim total equals sum of its charge amounts | Consistency | claim: |
-| E3 | A result points to an order that does not exist | Every result links to an order | Consistency | result: |
-| E4 | A claim has `paid_amount` bigger than `total_amount` | Paid should not be bigger than billed | Validity | claim: |
-| E5 | A second patient (1011) has the same `mrn` as patient 1001 | MRN should be unique | Uniqueness | patient: |
-| E6 | An appointment was created after the appointment date | Created date comes before the visit date | Validity (date logic) | appointment: |
-| E7 | A coverage has an empty text value in `member_id` instead of a real ID | Required field must have a real value | Completeness | coverage: |
-| E8 | A claim has the status "Pending", which is not in my list of allowed values | Status must be one of the allowed values | Validity | claim: |
+| ID | Error in plain words | Rule it breaks | Quality dimension | How it could happen (assumed) | Row (fill in later) |
+|---|---|---|---|---|---|
+| E1 | A charge points to a claim that does not exist | Every foreign key has a parent | Consistency | A claim was deleted, or the claim ID was keyed wrong | charge: |
+| E2 | A claim's `total_amount` does not equal the sum of its charges | Claim total equals sum of its charge amounts | Consistency | A calculation bug, or a charge edited after the claim was built | claim: |
+| E3 | A result points to an order that does not exist | Every result links to an order | Consistency | The imaging system sent the wrong order ID | result: |
+| E4 | A claim has `paid_amount` bigger than `total_amount` | Paid should not be bigger than billed | Validity | A payer reply was matched to the wrong claim | claim: |
+| E5 | A second patient (1013) has the same `mrn` as patient 1001 | MRN should be unique | Uniqueness | Two staff registered the same patient | patient: |
+| E6 | An appointment was created after the appointment date | Created date comes before the visit date | Validity (date logic) | A visit was entered late by hand. I chose to treat this as an error. | appointment: |
+| E7 | A coverage has an empty text value in `member_id` instead of a real ID | Required field must have a real value | Completeness | An interface filled an empty string instead of leaving it empty | coverage: |
+| E8 | A claim has the status "Pending", which is not in my list of allowed values | Status must be one of the allowed values | Validity | Another system sent a status code that is not in my list | claim: |
+| E9 | An order has status Completed but no result | A completed order should have at least one result | Consistency | The result message was lost or has not arrived | imaging_order: |
+
+All reasons in the "How it could happen" column are assumptions. None comes from a real clinic.
 
 Extra errors if I have time:
 - A `cpt_code` that is not 5 characters.
