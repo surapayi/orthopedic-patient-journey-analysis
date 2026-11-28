@@ -154,3 +154,178 @@ INSERT INTO prescription (prescription_id, encounter_id, prescriber, prescribed_
 INSERT INTO charge (charge_id, encounter_id, claim_id, provider, service_date, cpt_code, diagnosis_code, units, amount) VALUES
 (9007, 5004, NULL, 'Dr. Sample Lee', '2026-09-21', '99204', 'M25.562', 1, 250.00),
 (9008, 5004, NULL, 'Dr. Sample Lee', '2026-09-21', '73560', 'M25.562', 1, 150.00);
+
+-- =====================================================================
+-- S5 no-show (patient 1005)
+-- Appointment with status No-show. The eligibility check was run the day
+-- before. No encounter and no charges.
+-- =====================================================================
+INSERT INTO appointment (appointment_id, patient_id, provider, visit_type, status, location, appointment_datetime, appointment_reason, create_datetime) VALUES
+(2005, 1005, 'Dr. Sample Lee', 'New patient', 'No-show', 'Ortho Clinic, Room 3', '2026-09-23 11:00', 'Chronic right knee pain', '2026-09-14 10:30');
+
+INSERT INTO coverage (coverage_id, patient_id, member_id, plan, payer_name) VALUES
+(3005, 1005, 'MEM-556677', 'Sample PPO Gold', 'Sample Health Insurance');
+
+INSERT INTO eligibility_check (check_id, coverage_id, appointment_id, checked_at, is_active, copay, deductible) VALUES
+(4005, 3005, 2005, '2026-09-22 08:30', 1, 40.00, 1200.00);
+
+-- =====================================================================
+-- S6 cancelled appointment (patient 1006)
+-- Appointment with status Cancelled. No coverage row, no check,
+-- no encounter, no charges.
+-- =====================================================================
+INSERT INTO appointment (appointment_id, patient_id, provider, visit_type, status, location, appointment_datetime, appointment_reason, create_datetime) VALUES
+(2006, 1006, 'Dr. Sample Lee', 'New patient', 'Cancelled', 'Ortho Clinic, Room 2', '2026-09-24 15:30', 'Left knee pain', '2026-09-15 13:10');
+
+-- =====================================================================
+-- S7 preliminary, then final (patient 1007)
+-- One X-ray order with two results: Preliminary, then Final.
+-- Two charges on one Paid claim. No prescription.
+-- =====================================================================
+INSERT INTO appointment (appointment_id, patient_id, provider, visit_type, status, location, appointment_datetime, appointment_reason, create_datetime) VALUES
+(2007, 1007, 'Dr. Sample Lee', 'New patient', 'Arrived', 'Ortho Clinic, Room 3', '2026-09-25 09:00', 'Right knee pain', '2026-09-16 09:15');
+
+INSERT INTO coverage (coverage_id, patient_id, member_id, plan, payer_name) VALUES
+(3007, 1007, 'MEM-778800', 'Sample HMO Silver', 'Sample Health Insurance');
+
+INSERT INTO eligibility_check (check_id, coverage_id, appointment_id, checked_at, is_active, copay, deductible) VALUES
+(4007, 3007, 2007, '2026-09-24 08:00', 1, 30.00, 2000.00);
+
+INSERT INTO encounter (encounter_id, patient_id, appointment_id, status, provider, arrival_datetime, reason) VALUES
+(5007, 1007, 2007, 'Finished', 'Dr. Sample Lee', '2026-09-25 08:55', 'Right knee pain');
+
+INSERT INTO imaging_order (order_id, encounter_id, status, ordering_provider, exam_code, diagnosis_code, ordered_datetime, laterality, priority) VALUES
+(6007, 5007, 'Completed', 'Dr. Sample Lee', '73560', 'M25.561', '2026-09-25 09:25', 'Right', 'Routine');
+
+INSERT INTO result (result_id, order_id, status, result_text, issued_at, exam_datetime, reader, image_reference) VALUES
+(7007, 6007, 'Preliminary', 'Preliminary read. No obvious fracture.', '2026-09-25 10:10', '2026-09-25 09:40', 'Dr. Sample Chen', 'IMG-STUDY-0007'),
+(7008, 6007, 'Final', 'No fracture. Mild joint space narrowing.', '2026-09-25 14:30', '2026-09-25 09:40', 'Dr. Sample Chen', 'IMG-STUDY-0007');
+
+INSERT INTO claim (claim_id, encounter_id, coverage_id, status, total_amount, submitted_at, paid_amount, patient_owes) VALUES
+(10007, 5007, 3007, 'Paid', 400.00, '2026-09-26 16:00', 320.00, 80.00);
+
+INSERT INTO charge (charge_id, encounter_id, claim_id, provider, service_date, cpt_code, diagnosis_code, units, amount) VALUES
+(9009, 5007, 10007, 'Dr. Sample Lee', '2026-09-25', '99204', 'M25.561', 1, 250.00),
+(9010, 5007, 10007, 'Dr. Sample Lee', '2026-09-25', '73560', 'M25.561', 1, 150.00);
+
+-- =====================================================================
+-- S8 rejected claim (patient 1008)
+-- Visit only. The claim is Rejected. paid_amount and patient_owes are
+-- empty. The reason for the rejection is not modeled.
+-- =====================================================================
+INSERT INTO appointment (appointment_id, patient_id, provider, visit_type, status, location, appointment_datetime, appointment_reason, create_datetime) VALUES
+(2008, 1008, 'Dr. Sample Lee', 'New patient', 'Arrived', 'Ortho Clinic, Room 2', '2026-09-28 13:00', 'Left knee pain', '2026-09-18 15:45');
+
+INSERT INTO coverage (coverage_id, patient_id, member_id, plan, payer_name) VALUES
+(3008, 1008, 'MEM-889900', 'Sample PPO Basic', 'Sample Health Insurance');
+
+INSERT INTO eligibility_check (check_id, coverage_id, appointment_id, checked_at, is_active, copay, deductible) VALUES
+(4008, 3008, 2008, '2026-09-27 08:20', 1, 50.00, 3000.00);
+
+INSERT INTO encounter (encounter_id, patient_id, appointment_id, status, provider, arrival_datetime, reason) VALUES
+(5008, 1008, 2008, 'Finished', 'Dr. Sample Lee', '2026-09-28 12:55', 'Left knee pain');
+
+INSERT INTO claim (claim_id, encounter_id, coverage_id, status, total_amount, submitted_at, paid_amount, patient_owes) VALUES
+(10008, 5008, 3008, 'Rejected', 250.00, '2026-09-29 16:00', NULL, NULL);
+
+INSERT INTO charge (charge_id, encounter_id, claim_id, provider, service_date, cpt_code, diagnosis_code, units, amount) VALUES
+(9011, 5008, 10008, 'Dr. Sample Lee', '2026-09-28', '99204', 'M25.562', 1, 250.00);
+
+-- =====================================================================
+-- S9 claim in progress (patient 1009)
+-- Visit only. The claim is Submitted. paid_amount and patient_owes are
+-- empty because the payer has not replied.
+-- =====================================================================
+INSERT INTO appointment (appointment_id, patient_id, provider, visit_type, status, location, appointment_datetime, appointment_reason, create_datetime) VALUES
+(2009, 1009, 'Dr. Sample Lee', 'New patient', 'Arrived', 'Ortho Clinic, Room 3', '2026-10-02 10:30', 'Chronic right knee pain', '2026-09-22 11:00');
+
+INSERT INTO coverage (coverage_id, patient_id, member_id, plan, payer_name) VALUES
+(3009, 1009, 'MEM-990011', 'Sample PPO Gold', 'Sample Health Insurance');
+
+INSERT INTO eligibility_check (check_id, coverage_id, appointment_id, checked_at, is_active, copay, deductible) VALUES
+(4009, 3009, 2009, '2026-10-01 08:10', 1, 40.00, 1500.00);
+
+INSERT INTO encounter (encounter_id, patient_id, appointment_id, status, provider, arrival_datetime, reason) VALUES
+(5009, 1009, 2009, 'Finished', 'Dr. Sample Lee', '2026-10-02 10:25', 'Chronic right knee pain');
+
+INSERT INTO claim (claim_id, encounter_id, coverage_id, status, total_amount, submitted_at, paid_amount, patient_owes) VALUES
+(10009, 5009, 3009, 'Submitted', 250.00, '2026-10-03 16:00', NULL, NULL);
+
+INSERT INTO charge (charge_id, encounter_id, claim_id, provider, service_date, cpt_code, diagnosis_code, units, amount) VALUES
+(9012, 5009, 10009, 'Dr. Sample Lee', '2026-10-02', '99204', 'M25.561', 1, 250.00);
+
+-- =====================================================================
+-- S10 consult only (patient 1010)
+-- Visit only. No X-ray and no prescription. The claim is Paid.
+-- =====================================================================
+INSERT INTO appointment (appointment_id, patient_id, provider, visit_type, status, location, appointment_datetime, appointment_reason, create_datetime) VALUES
+(2010, 1010, 'Dr. Sample Lee', 'New patient', 'Arrived', 'Ortho Clinic, Room 2', '2026-10-05 14:00', 'Left knee pain', '2026-09-25 09:30');
+
+INSERT INTO coverage (coverage_id, patient_id, member_id, plan, payer_name) VALUES
+(3010, 1010, 'MEM-001122', 'Sample HMO Silver', 'Sample Health Insurance');
+
+INSERT INTO eligibility_check (check_id, coverage_id, appointment_id, checked_at, is_active, copay, deductible) VALUES
+(4010, 3010, 2010, '2026-10-04 08:00', 1, 30.00, 2000.00);
+
+INSERT INTO encounter (encounter_id, patient_id, appointment_id, status, provider, arrival_datetime, reason) VALUES
+(5010, 1010, 2010, 'Finished', 'Dr. Sample Lee', '2026-10-05 13:55', 'Left knee pain');
+
+INSERT INTO claim (claim_id, encounter_id, coverage_id, status, total_amount, submitted_at, paid_amount, patient_owes) VALUES
+(10010, 5010, 3010, 'Paid', 250.00, '2026-10-06 16:00', 200.00, 50.00);
+
+INSERT INTO charge (charge_id, encounter_id, claim_id, provider, service_date, cpt_code, diagnosis_code, units, amount) VALUES
+(9013, 5010, 10010, 'Dr. Sample Lee', '2026-10-05', '99204', 'M25.562', 1, 250.00);
+
+-- =====================================================================
+-- S11 order not completed (patient 1011)
+-- The surgeon orders an X-ray. The patient leaves without the scan.
+-- The order stays Ordered, so there is no result. This is normal.
+-- Only the visit is billed. There is no X-ray charge.
+-- (Planted error E9 is the opposite: status Completed but no result.)
+-- =====================================================================
+INSERT INTO appointment (appointment_id, patient_id, provider, visit_type, status, location, appointment_datetime, appointment_reason, create_datetime) VALUES
+(2011, 1011, 'Dr. Sample Lee', 'New patient', 'Arrived', 'Ortho Clinic, Room 3', '2026-10-07 09:00', 'Chronic right knee pain', '2026-09-28 14:20');
+
+INSERT INTO coverage (coverage_id, patient_id, member_id, plan, payer_name) VALUES
+(3011, 1011, 'MEM-223344', 'Sample PPO Gold', 'Sample Health Insurance');
+
+INSERT INTO eligibility_check (check_id, coverage_id, appointment_id, checked_at, is_active, copay, deductible) VALUES
+(4011, 3011, 2011, '2026-10-06 08:00', 1, 40.00, 1500.00);
+
+INSERT INTO encounter (encounter_id, patient_id, appointment_id, status, provider, arrival_datetime, reason) VALUES
+(5011, 1011, 2011, 'Finished', 'Dr. Sample Lee', '2026-10-07 08:55', 'Chronic right knee pain');
+
+INSERT INTO imaging_order (order_id, encounter_id, status, ordering_provider, exam_code, diagnosis_code, ordered_datetime, laterality, priority) VALUES
+(6011, 5011, 'Ordered', 'Dr. Sample Lee', '73560', 'M25.561', '2026-10-07 09:30', 'Right', 'Routine');
+
+INSERT INTO claim (claim_id, encounter_id, coverage_id, status, total_amount, submitted_at, paid_amount, patient_owes) VALUES
+(10011, 5011, 3011, 'Paid', 250.00, '2026-10-08 16:00', 210.00, 40.00);
+
+INSERT INTO charge (charge_id, encounter_id, claim_id, provider, service_date, cpt_code, diagnosis_code, units, amount) VALUES
+(9014, 5011, 10011, 'Dr. Sample Lee', '2026-10-07', '99204', 'M25.561', 1, 250.00);
+
+-- =====================================================================
+-- S12 prescription only (patient 1012)
+-- No X-ray order. One prescription with status Sent.
+-- The visit charge goes on a Paid claim.
+-- =====================================================================
+INSERT INTO appointment (appointment_id, patient_id, provider, visit_type, status, location, appointment_datetime, appointment_reason, create_datetime) VALUES
+(2012, 1012, 'Dr. Sample Lee', 'New patient', 'Arrived', 'Ortho Clinic, Room 2', '2026-10-09 11:30', 'Left knee pain', '2026-09-30 10:10');
+
+INSERT INTO coverage (coverage_id, patient_id, member_id, plan, payer_name) VALUES
+(3012, 1012, 'MEM-334455', 'Sample HMO Silver', 'Sample Health Insurance');
+
+INSERT INTO eligibility_check (check_id, coverage_id, appointment_id, checked_at, is_active, copay, deductible) VALUES
+(4012, 3012, 2012, '2026-10-08 08:00', 1, 30.00, 2000.00);
+
+INSERT INTO encounter (encounter_id, patient_id, appointment_id, status, provider, arrival_datetime, reason) VALUES
+(5012, 1012, 2012, 'Finished', 'Dr. Sample Lee', '2026-10-09 11:25', 'Left knee pain');
+
+INSERT INTO prescription (prescription_id, encounter_id, prescriber, prescribed_at, medication_code, medication_dose, directions, status, pharmacy_id) VALUES
+(8012, 5012, 'Dr. Sample Lee', '2026-10-09 12:00', '197807', '1 tablet', 'Take 1 tablet by mouth every 8 hours with food', 'Sent', 'PHARM-0002');
+
+INSERT INTO claim (claim_id, encounter_id, coverage_id, status, total_amount, submitted_at, paid_amount, patient_owes) VALUES
+(10012, 5012, 3012, 'Paid', 250.00, '2026-10-10 16:00', 220.00, 30.00);
+
+INSERT INTO charge (charge_id, encounter_id, claim_id, provider, service_date, cpt_code, diagnosis_code, units, amount) VALUES
+(9015, 5012, 10012, 'Dr. Sample Lee', '2026-10-09', '99204', 'M25.562', 1, 250.00);
