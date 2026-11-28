@@ -9,8 +9,8 @@ I have not worked in a clinic. Everything here is built from public sources and 
 | File | What it is | Status |
 |---|---|---|
 | `sample-data-plan.md` | The scenarios and planted errors I chose, and my assumptions | Draft |
-| `sql/01-create-tables.sql` | Builds the 10 tables in SQLite from the data dictionary | Planned |
-| `sql/02-sample-data.sql` | Loads the made-up rows | Planned |
+| `sql/01-create-tables.sql` | Builds the 10 tables in SQLite from the data dictionary | Done |
+| `sql/02-sample-data.sql` | Loads the made-up rows | Done |
 | `sql/03-dq-checks.sql` | SQL checks that look for problems in the data | Planned |
 | `data-quality-checks.md` | Each check, the rule, the result, and what I learned | Planned |
 
