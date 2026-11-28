@@ -65,12 +65,12 @@ I left these out on purpose: prior authorization, referrals, patients with sever
 ## How I will build it
 
 - SQLite, using DB Browser for SQLite.
-- Files in the `/sql` folder: `01_create_tables.sql`, `02_sample_data.sql`, `03_dq_checks.sql`.
+- Files are in `05-data-quality/sql/`: `01-create-tables.sql`, `02-sample-data.sql`, `03-dq-checks.sql`.
 - Tables come from the data dictionary: same names, types, keys, and "Null?" rules.
-- I will not add a UNIQUE rule on `mrn`. If I did, SQLite would block the duplicate in E5.
-- SQLite does not enforce foreign keys unless I turn them on. I will leave them off so E1 and E3 can load.
-- Each planted error lives in its own extra row. A normal scenario never breaks.
-- Size target: about 11 patients, 10 appointments, 9 coverages, 11 encounters, 8 orders, 10 results, 9 prescriptions, 20 charges, 9 claims.
+- I did not add a UNIQUE rule on `mrn`. If I had, SQLite would block the duplicate in E5.
+- SQLite does not enforce foreign keys unless they are turned on, but DB Browser for SQLite turns them on by default. I turned them off (Preferences, then Database, then reopen the database) so E1 and E3 can load. I check this with `PRAGMA foreign_keys;`, which should return 0.
+- Each planted error has its own extra rows, and most belong to patient 1013. Each error breaks one rule only. The 12 normal scenarios stay clean, except in E5, where a check shows both patients with the same MRN (1001 and 1013).
+- Size: 13 patients, 12 appointments, 12 coverages, 10 eligibility checks, 16 encounters, 7 orders, 7 results, 4 prescriptions, 19 charges, and 11 claims.
 
 ## Normal scenarios
 
@@ -79,7 +79,7 @@ I left these out on purpose: prior authorization, referrals, patients with sever
 | S1 | Full happy path | Patient 1001 books an appointment. Coverage is active and the eligibility check says yes. The patient arrives and the encounter is finished. The surgeon orders a right knee X-ray. The result is Final. A prescription is Filled. Two charges (99204 for $250, 73560 for $150) go on one claim. The claim is Paid: total 400, paid 280, patient owes 120. | The whole journey works with no gaps | No |
 | S2 | Walk-in | Patient 1002 has no appointment. The encounter has an empty `appointment_id`. The patient has active coverage, an X-ray with a Final result, charges, and a claim. | An empty `appointment_id` on an encounter is allowed | No |
 | S3 | Self-pay | Patient 1003 has an appointment and an encounter. There is no coverage row and no eligibility check. The charges have an empty `claim_id`. There is no claim. | An empty `claim_id` on a charge is allowed | No |
-| S4 | Inactive coverage | Patient 1004 has a coverage row. The eligibility check says `is_active = 0`. The visit still happens. The charges have an empty `claim_id`. | Inactive coverage is a real case, not an error | No |
+| S4 | Inactive coverage | Patient 1004 has a coverage row. The eligibility check says `is_active = 0`. X-ray and prescription are ordered with self-pay charges. | Inactive coverage is a real case, not an error | No |
 | S5 | No-show | Patient 1005 has an appointment with status No-show. An eligibility check was run earlier. There is no encounter and no charges. | An appointment can exist with no encounter | No |
 | S6 | Cancelled appointment | Patient 1006 has an appointment with status Cancelled. There is no encounter. | Same as S5, a different status | No |
 | S7 | Preliminary, then final | Patient 1007 has one X-ray order. It has two results: one Preliminary and one Final. | One order can have many results | No |
