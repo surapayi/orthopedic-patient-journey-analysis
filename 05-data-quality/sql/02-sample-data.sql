@@ -329,3 +329,96 @@ INSERT INTO claim (claim_id, encounter_id, coverage_id, status, total_amount, su
 
 INSERT INTO charge (charge_id, encounter_id, claim_id, provider, service_date, cpt_code, diagnosis_code, units, amount) VALUES
 (9015, 5012, 10012, 'Dr. Sample Lee', '2026-10-09', '99204', 'M25.562', 1, 250.00);
+
+
+-- Coverage for the error patient. Used by the claims in E2, E4, and E8.
+INSERT INTO coverage (coverage_id, patient_id, member_id, plan, payer_name) VALUES
+(3013, 1013, 'MEM-131313', 'Sample PPO Gold', 'Sample Health Insurance');
+
+-- =====================================================================
+-- E1: a charge points to a claim that does not exist
+-- Charge 9101 has claim_id 10999. There is no claim 10999.
+-- =====================================================================
+INSERT INTO encounter (encounter_id, patient_id, appointment_id, status, provider, arrival_datetime, reason) VALUES
+(5101, 1013, NULL, 'Finished', 'Dr. Sample Lee', '2026-10-14 09:00', 'Right knee pain, walk-in');
+
+INSERT INTO charge (charge_id, encounter_id, claim_id, provider, service_date, cpt_code, diagnosis_code, units, amount) VALUES
+(9101, 5101, 10999, 'Dr. Sample Lee', '2026-10-14', '99204', 'M25.561', 1, 250.00);
+
+-- =====================================================================
+-- E2: claim total does not equal the sum of its charges
+-- Claim 10102 says 300.00. Its one charge (9102) is 250.00.
+-- =====================================================================
+INSERT INTO encounter (encounter_id, patient_id, appointment_id, status, provider, arrival_datetime, reason) VALUES
+(5102, 1013, NULL, 'Finished', 'Dr. Sample Lee', '2026-10-15 09:00', 'Right knee pain, walk-in');
+
+INSERT INTO claim (claim_id, encounter_id, coverage_id, status, total_amount, submitted_at, paid_amount, patient_owes) VALUES
+(10102, 5102, 3013, 'Paid', 300.00, '2026-10-16 16:00', 240.00, 60.00);
+
+INSERT INTO charge (charge_id, encounter_id, claim_id, provider, service_date, cpt_code, diagnosis_code, units, amount) VALUES
+(9102, 5102, 10102, 'Dr. Sample Lee', '2026-10-15', '99204', 'M25.561', 1, 250.00);
+
+-- =====================================================================
+-- E3: a result points to an order that does not exist
+-- Result 7103 has order_id 6999. There is no order 6999.
+-- =====================================================================
+INSERT INTO result (result_id, order_id, status, result_text, issued_at, exam_datetime, reader, image_reference) VALUES
+(7103, 6999, 'Final', 'No fracture seen.', '2026-10-15 11:00', '2026-10-15 10:20', 'Dr. Sample Chen', 'IMG-STUDY-0103');
+
+-- =====================================================================
+-- E4: paid_amount is bigger than total_amount
+-- Claim 10104 total is 250.00. paid_amount is 300.00.
+-- The charge (9104) matches the total, so only this rule breaks.
+-- =====================================================================
+INSERT INTO encounter (encounter_id, patient_id, appointment_id, status, provider, arrival_datetime, reason) VALUES
+(5104, 1013, NULL, 'Finished', 'Dr. Sample Lee', '2026-10-16 09:00', 'Right knee pain, walk-in');
+
+INSERT INTO claim (claim_id, encounter_id, coverage_id, status, total_amount, submitted_at, paid_amount, patient_owes) VALUES
+(10104, 5104, 3013, 'Paid', 250.00, '2026-10-17 16:00', 300.00, 0.00);
+
+INSERT INTO charge (charge_id, encounter_id, claim_id, provider, service_date, cpt_code, diagnosis_code, units, amount) VALUES
+(9104, 5104, 10104, 'Dr. Sample Lee', '2026-10-16', '99204', 'M25.561', 1, 250.00);
+
+-- =====================================================================
+-- E6: appointment was created after the appointment date
+-- Appointment 2106 is for 2026-10-12 but was created on 2026-10-13.
+-- It has a matching encounter so no other rule breaks.
+-- =====================================================================
+INSERT INTO appointment (appointment_id, patient_id, provider, visit_type, status, location, appointment_datetime, appointment_reason, create_datetime) VALUES
+(2106, 1013, 'Dr. Sample Lee', 'New patient', 'Arrived', 'Ortho Clinic, Room 3', '2026-10-12 09:00', 'Right knee pain', '2026-10-13 10:00');
+
+INSERT INTO encounter (encounter_id, patient_id, appointment_id, status, provider, arrival_datetime, reason) VALUES
+(5106, 1013, 2106, 'Finished', 'Dr. Sample Lee', '2026-10-12 08:55', 'Right knee pain');
+
+-- =====================================================================
+-- E7: member_id is an empty string, not a real ID
+-- Coverage 3107 has member_id ''. It is not NULL, so NOT NULL does not block it.
+-- No claim uses this coverage.
+-- =====================================================================
+INSERT INTO coverage (coverage_id, patient_id, member_id, plan, payer_name) VALUES
+(3107, 1013, '', 'Sample PPO Basic', 'Sample Health Insurance');
+
+-- =====================================================================
+-- E8: claim status is not in the allowed list
+-- Claim 10108 has status Pending. The allowed values are Ready, Submitted,
+-- Accepted, Rejected, and Paid.
+-- =====================================================================
+INSERT INTO encounter (encounter_id, patient_id, appointment_id, status, provider, arrival_datetime, reason) VALUES
+(5108, 1013, NULL, 'Finished', 'Dr. Sample Lee', '2026-10-19 09:00', 'Right knee pain, walk-in');
+
+INSERT INTO claim (claim_id, encounter_id, coverage_id, status, total_amount, submitted_at, paid_amount, patient_owes) VALUES
+(10108, 5108, 3013, 'Pending', 250.00, '2026-10-20 16:00', NULL, NULL);
+
+INSERT INTO charge (charge_id, encounter_id, claim_id, provider, service_date, cpt_code, diagnosis_code, units, amount) VALUES
+(9108, 5108, 10108, 'Dr. Sample Lee', '2026-10-19', '99204', 'M25.561', 1, 250.00);
+
+-- =====================================================================
+-- E9: order is Completed but has no result
+-- Order 6109 has status Completed. No result points to it.
+-- (S11 order 6011 has status Ordered and no result. That one is normal.)
+-- =====================================================================
+INSERT INTO encounter (encounter_id, patient_id, appointment_id, status, provider, arrival_datetime, reason) VALUES
+(5109, 1013, NULL, 'Finished', 'Dr. Sample Lee', '2026-10-20 09:00', 'Right knee pain, walk-in');
+
+INSERT INTO imaging_order (order_id, encounter_id, status, ordering_provider, exam_code, diagnosis_code, ordered_datetime, laterality, priority) VALUES
+(6109, 5109, 'Completed', 'Dr. Sample Lee', '73560', 'M25.561', '2026-10-20 09:30', 'Right', 'Routine');
