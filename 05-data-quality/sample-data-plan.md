@@ -43,20 +43,6 @@ More rows would not make the checks better. They would only make the data harder
 
 I left these out on purpose: prior authorization, referrals, patients with several visits, secondary insurance, claim resubmission, and write-offs.
 
-## Planted errors (updated)
-
-| ID | Error in plain words | Rule it breaks | Quality dimension | How it could happen (assumed) | Row (fill in later) |
-|---|---|---|---|---|---|
-| E1 | A charge points to a claim that does not exist | Every foreign key has a parent | Consistency | A claim was deleted, or the claim ID was keyed wrong | charge: |
-| E2 | A claim's `total_amount` does not equal the sum of its charges | Claim total equals sum of its charge amounts | Consistency | A calculation bug, or a charge edited after the claim was built | claim: |
-| E3 | A result points to an order that does not exist | Every result links to an order | Consistency | The imaging system sent the wrong order ID | result: |
-| E4 | A claim has `paid_amount` bigger than `total_amount` | Paid should not be bigger than billed | Validity | A payer reply was matched to the wrong claim | claim: |
-| E5 | A second patient (1013) has the same `mrn` as patient 1001 | MRN should be unique | Uniqueness | Two staff registered the same patient | patient: |
-| E6 | An appointment was created after the appointment date | Created date comes before the visit date | Validity (date logic) | A visit was entered late by hand (see A13) | appointment: |
-| E7 | A coverage has an empty text value in `member_id` | Required field must have a real value | Completeness | An interface filled an empty string instead of leaving it empty | coverage: |
-| E8 | A claim has the status "Pending", which is not in my allowed list | Status must be one of the allowed values | Validity | Another system sent a status code I do not list | claim: |
-| E9 | An order has status Completed but no result | A completed order should have at least one result | Consistency | The result message was lost or has not arrived | imaging_order: |
-
 ## Why I need two kinds of rows
 
 - **Normal scenarios** show that my design handles real situations. A good check should **not** flag these.
